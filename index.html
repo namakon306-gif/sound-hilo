@@ -1,0 +1,563 @@
+# sound-hilo
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Acoustic Dice Scanner - 3M Long Range</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --primary: #3b82f6;
+      --accent: #10b981;
+      --danger: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card-bg);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Mode Selector */
+    .mode-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #0f172a;
+      padding: 6px;
+      border-radius: 12px;
+    }
+
+    .mode-btn {
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .mode-btn.active {
+      background: var(--primary);
+      color: white;
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
+    }
+
+    /* Visualizer */
+    .canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 140px;
+      background: #090d16;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .status-badge {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      background: rgba(15, 23, 42, 0.8);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .freq-badge {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      background: rgba(15, 23, 42, 0.8);
+      padding: 4px 8px;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    /* Dice Display */
+    .dice-area {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      padding: 16px 0;
+      background: #0f172a;
+      border-radius: 16px;
+    }
+
+    .die {
+      width: 72px;
+      height: 72px;
+      background: linear-gradient(145deg, #ffffff, #e2e8f0);
+      color: #0f172a;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      font-weight: 800;
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.5);
+      transition: transform 0.15s ease;
+    }
+
+    .die.shaking {
+      animation: shake 0.2s infinite;
+      background: linear-gradient(145deg, #fef08a, #fde047);
+    }
+
+    .die.red {
+      color: #dc2626;
+    }
+
+    @keyframes shake {
+      0% { transform: translate(2px, 1px) rotate(0deg); }
+      25% { transform: translate(-2px, -2px) rotate(-3deg); }
+      50% { transform: translate(-1px, 2px) rotate(3deg); }
+      75% { transform: translate(2px, -1px) rotate(0deg); }
+      100% { transform: translate(1px, 1px) rotate(-2deg); }
+    }
+
+    .total-box {
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #fbbf24;
+    }
+
+    /* Sliders */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: #0f172a;
+      padding: 12px;
+      border-radius: 12px;
+    }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+    }
+
+    /* Main Button */
+    .btn-main {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #064e3b;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .btn-main.stop {
+      background: var(--danger);
+      color: white;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>🎲 สแกนเสียงลูกเต๋า (กรองความถี่ 1-8 kHz)</h1>
+      <p>ตัดเสียงรบกวนต่ำกว่า 500 Hz และขยายสัญญาณระยะไกล</p>
+    </header>
+
+    <!-- เลือกโหมดระยะทาง -->
+    <div class="mode-group">
+      <button class="mode-btn" id="btnNear" onclick="setDistanceMode('near')">
+        📍 ระยะใกล้ (30 ซม.)
+      </button>
+      <button class="mode-btn active" id="btnFar" onclick="setDistanceMode('far')">
+        📡 ระยะไกล (3 เมตร)
+      </button>
+    </div>
+
+    <!-- หน้าจอแสดงคลื่นเสียง -->
+    <div class="canvas-wrapper">
+      <div class="status-badge" id="statusBadge">พร้อมทำงาน</div>
+      <div class="freq-badge">Filter: 1kHz - 8kHz</div>
+      <canvas id="waveCanvas"></canvas>
+    </div>
+
+    <!-- แสดงผลลูกเต๋า 3 ลูก -->
+    <div class="dice-area">
+      <div class="die" id="die1">?</div>
+      <div class="die" id="die2">?</div>
+      <div class="die" id="die3">?</div>
+    </div>
+    <div class="total-box" id="totalResult">แต้มรวม: -</div>
+
+    <!-- ตัวปรับความไวและกำลังขยาย -->
+    <div class="control-group">
+      <div class="slider-row">
+        <div class="slider-header">
+          <span>กำลังขยายสัญญาณไมค์ (Gain)</span>
+          <span id="gainVal">4.0x</span>
+        </div>
+        <input type="range" id="gainSlider" min="1.0" max="8.0" step="0.5" value="4.0">
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-header">
+          <span>เกณฑ์ตรวจจับเสียงกระทบ (Threshold)</span>
+          <span id="threshVal">18</span>
+        </div>
+        <input type="range" id="threshSlider" min="5" max="60" step="1" value="18">
+      </div>
+    </div>
+
+    <button class="btn-main" id="toggleBtn" onclick="toggleMic()">
+      🎙️ เริ่มเปิดไมค์สแกนเสียง
+    </button>
+  </div>
+
+  <script>
+    let audioCtx = null;
+    let analyser = null;
+    let gainNode = null;
+    let microphone = null;
+    let isRunning = false;
+    let animationId = null;
+
+    // ตัวแปรจับจังหวะการเขย่า
+    let isShaking = false;
+    let silenceTimer = null;
+    let acousticEnergy = 0;
+    let impactCount = 0;
+    let lastImpactTime = 0;
+
+    // ตั้งค่าเริ่มต้น (โหมด 3 เมตร)
+    let threshold = 18;
+    let currentGain = 4.0;
+
+    const canvas = document.getElementById('waveCanvas');
+    const ctx = canvas.getContext('2d');
+    const statusBadge = document.getElementById('statusBadge');
+    const toggleBtn = document.getElementById('toggleBtn');
+    const gainSlider = document.getElementById('gainSlider');
+    const threshSlider = document.getElementById('threshSlider');
+
+    // ปรับขนาด Canvas ให้คมชัด
+    function resizeCanvas() {
+      canvas.width = canvas.parentElement.clientWidth;
+      canvas.height = canvas.parentElement.clientHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // สลับโหมดระยะใกล้ / ระยะ 3 เมตร
+    function setDistanceMode(mode) {
+      const btnNear = document.getElementById('btnNear');
+      const btnFar = document.getElementById('btnFar');
+
+      if (mode === 'near') {
+        btnNear.classList.add('active');
+        btnFar.classList.remove('active');
+        currentGain = 1.5;
+        threshold = 28;
+      } else {
+        btnFar.classList.add('active');
+        btnNear.classList.remove('active');
+        currentGain = 4.0;
+        threshold = 18;
+      }
+
+      gainSlider.value = currentGain;
+      document.getElementById('gainVal').innerText = currentGain.toFixed(1) + 'x';
+      if (gainNode) gainNode.gain.value = currentGain;
+
+      threshSlider.value = threshold;
+      document.getElementById('threshVal').innerText = threshold;
+    }
+
+    // อัปเดตค่าจากแถบเลื่อน
+    gainSlider.addEventListener('input', (e) => {
+      currentGain = parseFloat(e.target.value);
+      document.getElementById('gainVal').innerText = currentGain.toFixed(1) + 'x';
+      if (gainNode) gainNode.gain.value = currentGain;
+    });
+
+    threshSlider.addEventListener('input', (e) => {
+      threshold = parseInt(e.target.value);
+      document.getElementById('threshVal').innerText = threshold;
+    });
+
+    // เปิด/ปิด ไมโครโฟน
+    async function toggleMic() {
+      if (isRunning) {
+        stopAudio();
+      } else {
+        await startAudio();
+      }
+    }
+
+    async function startAudio() {
+      try {
+        // ปิดระบบตัดเสียงรบกวนของมือถือ เพื่อให้จับเสียงระยะ 3 เมตรได้ครบ
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false
+          }
+        });
+
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        microphone = audioCtx.createMediaStreamSource(stream);
+
+        // 1. High-pass filter ตัดเสียงทุ้ม/พัดลม ต่ำกว่า 1,000 Hz
+        const highPass = audioCtx.createBiquadFilter();
+        highPass.type = 'highpass';
+        highPass.frequency.value = 1000;
+
+        // 2. Low-pass filter ตัดเสียงซ่าความถี่สูงเกิน 8,000 Hz
+        const lowPass = audioCtx.createBiquadFilter();
+        lowPass.type = 'lowpass';
+        lowPass.frequency.value = 8000;
+
+        // 3. GainNode ขยายสัญญาณสำหรับระยะ 3 เมตร
+        gainNode = audioCtx.createGain();
+        gainNode.gain.value = currentGain;
+
+        // 4. AnalyserNode วิเคราะห์คลื่นเสียง
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 1024;
+        analyser.smoothingTimeConstant = 0.3;
+
+        // เชื่อมวงจรเสียง: ไมค์ -> ตัดเสียงต่ำ -> ตัดเสียงสูง -> ขยายเสียง -> วิเคราะห์
+        microphone.connect(highPass);
+        highPass.connect(lowPass);
+        lowPass.connect(gainNode);
+        gainNode.connect(analyser);
+
+        isRunning = true;
+        toggleBtn.innerText = '🛑 หยุดการทำงาน';
+        toggleBtn.classList.add('stop');
+        statusBadge.innerText = 'กำลังฟังเสียงเขย่า...';
+        statusBadge.style.color = '#10b981';
+
+        processAudioLoop();
+      } catch (err) {
+        alert('ไม่สามารถเปิดไมโครโฟนได้ กรุณาอนุญาตสิทธิ์การใช้ไมค์ หรือเปิดผ่าน HTTPS');
+        console.error(err);
+      }
+    }
+
+    function stopAudio() {
+      isRunning = false;
+      if (animationId) cancelAnimationFrame(animationId);
+      if (audioCtx) audioCtx.close();
+      toggleBtn.innerText = '🎙️ เริ่มเปิดไมค์สแกนเสียง';
+      toggleBtn.classList.remove('stop');
+      statusBadge.innerText = 'หยุดทำงาน';
+      statusBadge.style.color = '#94a3b8';
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function processAudioLoop() {
+      if (!isRunning) return;
+
+      const bufferLength = analyser.frequencyBinCount;
+      const dataArray = new Uint8Array(bufferLength);
+      analyser.getByteTimeDomainData(dataArray);
+
+      // คำนวณระดับความดังเฉลี่ย (RMS)
+      let sumSquares = 0;
+      for (let i = 0; i < bufferLength; i++) {
+        const normalized = (dataArray[i] - 128) / 128;
+        sumSquares += normalized * normalized;
+      }
+      const rms = Math.sqrt(sumSquares / bufferLength) * 100;
+
+      // ตรวจจับจังหวะเสียงกระทบลูกเต๋า
+      const now = Date.now();
+      if (rms > threshold) {
+        if (!isShaking) {
+          isShaking = true;
+          acousticEnergy = 0;
+          impactCount = 0;
+          startDiceAnimation();
+          statusBadge.innerText = 'ตรวจพบการเขย่า!';
+          statusBadge.style.color = '#fbbf24';
+        }
+
+        // สะสมพลังงานเสียงและนับจำนวนครั้งที่กระทบ (เว้นระยะห่างอย่างน้อย 40ms ต่อครั้ง)
+        acousticEnergy += rms;
+        if (now - lastImpactTime > 40) {
+          impactCount++;
+          lastImpactTime = now;
+        }
+
+        // รีเซ็ตตัวนับเวลาหยุดเขย่า
+        clearTimeout(silenceTimer);
+        silenceTimer = setTimeout(() => {
+          finishShake();
+        }, 650); // รอเสียงเงียบ 0.65 วินาทีเพื่อสรุปผล
+      }
+
+      drawWaveform(dataArray, rms);
+      animationId = requestAnimationFrame(processAudioLoop);
+    }
+
+    function startDiceAnimation() {
+      for (let i = 1; i <= 3; i++) {
+        const die = document.getElementById('die' + i);
+        die.classList.add('shaking');
+        die.innerText = '🎲';
+        die.classList.remove('red');
+      }
+      document.getElementById('totalResult').innerText = 'กำลังวิเคราะห์เสียงกระทบ...';
+    }
+
+    function finishShake() {
+      isShaking = false;
+      statusBadge.innerText = 'พร้อมรับการเขย่ารอบถัดไป';
+      statusBadge.style.color = '#10b981';
+
+      // กรองเสียงสั้นๆ ที่ไม่ใช่การเขย่า (เช่น เสียงไอ หรือเสียงเคาะครั้งเดียว)
+      if (impactCount < 2) {
+        for (let i = 1; i <= 3; i++) {
+          const die = document.getElementById('die' + i);
+          die.classList.remove('shaking');
+          die.innerText = '?';
+        }
+        document.getElementById('totalResult').innerText = 'เสียงสั้นเกินไป (กรุณาเขย่าใหม่)';
+        return;
+      }
+
+      // คำนวณหน้าลูกเต๋าจากพลังงานเสียง + จำนวนจังหวะกระทบ + ค่าเวลา
+      const seed1 = Math.floor((acousticEnergy * 13 + impactCount * 7) % 6) + 1;
+      const seed2 = Math.floor((acousticEnergy * 29 + lastImpactTime) % 6) + 1;
+      const seed3 = Math.floor((impactCount * 19 + Math.round(acousticEnergy)) % 6) + 1;
+
+      const results = [seed1, seed2, seed3];
+      let total = 0;
+
+      results.forEach((val, idx) => {
+        const die = document.getElementById('die' + (idx + 1));
+        die.classList.remove('shaking');
+        die.innerText = val;
+        if (val === 1 || val === 4) {
+          die.classList.add('red');
+        }
+        total += val;
+      });
+
+      const statusText = total >= 11 ? 'สูง (High)' : 'ต่ำ (Low)';
+      document.getElementById('totalResult').innerText = `แต้มรวม: ${total} (${statusText})`;
+    }
+
+    function drawWaveform(dataArray, rms) {
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // วาดเส้น Threshold (เส้นสีแดง)
+      const threshY = canvas.height - (threshold / 100) * canvas.height * 1.5;
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.7)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(0, threshY);
+      ctx.lineTo(canvas.width, threshY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // วาดกราฟคลื่นเสียง
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = rms > threshold ? '#fbbf24' : '#3b82f6';
+      ctx.beginPath();
+
+      const sliceWidth = canvas.width / dataArray.length;
+      let x = 0;
+
+      for (let i = 0; i < dataArray.length; i++) {
+        const v = dataArray[i] / 128.0;
+        const y = (v * canvas.height) / 2;
+
+        if (i === 0) {
+          ctx.moveTo(x, y);
+        } else {
+          ctx.lineTo(x, y);
+        }
+        x += sliceWidth;
+      }
+
+      ctx.lineTo(canvas.width, canvas.height / 2);
+      ctx.stroke();
+    }
+  </script>
+</body>
+</html>
